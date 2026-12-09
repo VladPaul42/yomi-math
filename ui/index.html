@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Yomi Math</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main id="welcome">
+      <img class="menu-logo" src="logo.png" alt="Yomi Math">
+      <p class="intro">
+        Practice mental arithmetic with Yomi. The right answer moves you on by itself.
+        Backspace removes a digit. Ctrl+Backspace clears everything.
+      </p>
+      <form id="options" autocomplete="off">
+        <dl>
+          <dt>
+            <label>
+              <input id="add" name="add" type="checkbox" checked>
+              Addition
+            </label>
+          </dt>
+          <dd>
+            Range: (<input id="add_left_min" name="add_left_min" type="text" inputmode="numeric" value="2" aria-label="Addition, left number minimum" autocomplete="off">
+            to
+            <input id="add_left_max" name="add_left_max" type="text" inputmode="numeric" value="100" aria-label="Addition, left number maximum" autocomplete="off">)
+            +
+            (<input id="add_right_min" name="add_right_min" type="text" inputmode="numeric" value="2" aria-label="Addition, right number minimum" autocomplete="off">
+            to
+            <input id="add_right_max" name="add_right_max" type="text" inputmode="numeric" value="100" aria-label="Addition, right number maximum" autocomplete="off">)
+          </dd>
+          <dt>
+            <label>
+              <input id="sub" name="sub" type="checkbox" checked>
+              Subtraction
+            </label>
+          </dt>
+          <dd>Addition problems in reverse.</dd>
+          <dt>
+            <label>
+              <input id="mul" name="mul" type="checkbox" checked>
+              Multiplication
+            </label>
+          </dt>
+          <dd>
+            Range: (<input id="mul_left_min" name="mul_left_min" type="text" inputmode="numeric" value="2" aria-label="Multiplication, left number minimum" autocomplete="off">
+            to
+            <input id="mul_left_max" name="mul_left_max" type="text" inputmode="numeric" value="12" aria-label="Multiplication, left number maximum" autocomplete="off">)
+            ×
+            (<input id="mul_right_min" name="mul_right_min" type="text" inputmode="numeric" value="2" aria-label="Multiplication, right number minimum" autocomplete="off">
+            to
+            <input id="mul_right_max" name="mul_right_max" type="text" inputmode="numeric" value="100" aria-label="Multiplication, right number maximum" autocomplete="off">)
+          </dd>
+          <dt>
+            <label>
+              <input id="div" name="div" type="checkbox" checked>
+              Division
+            </label>
+          </dt>
+          <dd>Multiplication problems in reverse.</dd>
+        </dl>
+        <p class="duration-row">
+          <label for="duration">Duration</label>
+          <select id="duration" name="duration">
+            <option value="30">30 seconds</option>
+            <option value="60">60 seconds</option>
+            <option value="120" selected>120 seconds</option>
+            <option value="300">300 seconds</option>
+            <option value="600">600 seconds</option>
+          </select>
+          <span class="modes" role="radiogroup" aria-label="Mode" aria-describedby="mode-description">
+            <label>
+              <input id="mode-timed" name="mode" type="radio" value="timed" checked>
+              Timed
+            </label>
+            <label>
+              <input id="mode-zen" name="mode" type="radio" value="zen">
+              Zen
+            </label>
+            <label>
+              <input id="mode-focus" name="mode" type="radio" value="focus">
+              Focus on weaknesses
+            </label>
+          </span>
+          <span id="mode-description" class="mode-description" aria-live="polite">Answer as many problems as you can before time runs out.</span>
+        </p>
+        <p id="form-error" class="error" role="alert" hidden></p>
+        <div class="actions">
+          <button id="start" type="submit">Start</button>
+        </div>
+      </form>
+    </main>
+
+    <section id="game" hidden>
+      <div class="hud">
+        <div class="hud-left">
+          <span id="time-left"></span>
+          <span id="focus-status" hidden>Replaying weak points</span>
+          <button id="stop" type="button" hidden>Stop</button>
+        </div>
+        <span id="score">0</span>
+      </div>
+      <div class="banner">
+        <div id="countdown" hidden></div>
+        <div id="play-row">
+          <span id="problem"></span>
+          <input id="answer" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Answer">
+        </div>
+        <div id="result-row" hidden>
+          <p id="final-score"></p>
+          <p id="final-detail"></p>
+          <button id="again" type="button">Again</button>
+        </div>
+      </div>
+      <div class="steps">
+        <button id="show-steps" type="button" hidden aria-controls="steps" aria-expanded="false">Show steps</button>
+        <ol id="steps" hidden></ol>
+      </div>
+    </section>
+
+    <script src="logic.js"></script>
+    <script src="steps.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>
