@@ -1,6 +1,6 @@
 # Yomi Math
 
-Yomi Math is a desktop app for practicing mental arithmetic. A correct answer moves you on by itself.
+Yomi Math is a desktop app for practicing mental arithmetic.
 
 ![Main menu](docs/main-menu.png)
 
@@ -8,12 +8,11 @@ Yomi Math is a desktop app for practicing mental arithmetic. A correct answer mo
 
 ## Functionality
 
-- Addition, subtraction, multiplication, and division, with custom ranges. Subtraction uses the addition ranges in reverse. Division uses the multiplication ranges in reverse.
+- Addition, subtraction, multiplication, and division, with custom ranges.
 - Defaults: addition and subtraction from 2 to 100, multiplication from 2–12 × 2–100, 120 seconds, all four operations on.
 - Timed mode: a countdown, then as many problems as you can answer. Durations are 30, 60, 120, 300, and 600 seconds.
 - Zen mode: no clock. Stop whenever you want. Show steps writes out one way to solve the current problem.
 - Focus on weaknesses: every 100 problems, the 10 that took the longest are repeated.
-- Backspace removes a digit. Ctrl+Backspace clears the answer.
 
 ## How to run
 
@@ -42,4 +41,4 @@ node ui/steps.test.js
 
 ## Credits
 
-This app is based on [Zetamac](https://arithmetic.zetamac.com/).
+This app is based on Zetamac.
