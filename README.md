@@ -4,7 +4,7 @@ Yomi Math is a desktop app for practicing mental arithmetic.
 
 ![Main menu](docs/main-menu.png)
 
-![Zen mode](docs/zen-mode.png)
+![Zen mode, with the solution and an alternative method](docs/zen-mode.png)
 
 ## Functionality
 
@@ -12,7 +12,7 @@ Yomi Math is a desktop app for practicing mental arithmetic.
 - Difficulty presets from Shikome through Amaterasu, or Custom ranges.
 - Defaults: addition and subtraction from 2 to 100, multiplication from 2–12 × 2–100, 120 seconds, all four operations on.
 - Timed mode: a countdown, then as many problems as you can answer. Durations are 30, 60, 120, 300, and 600 seconds.
-- Zen mode: no clock. Stop whenever you want. Show solution writes out one way to solve the current problem.
+- Zen mode: no clock. Stop whenever you want. Show solution writes out one way to solve the current problem, and an alternative method can be opened under it.
 - Focus on weaknesses: every 50 problems, the 10 that took the longest are repeated. Those repeats do not count toward the score.
 
 ## How to run
