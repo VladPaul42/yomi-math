@@ -273,7 +273,7 @@
     return 'wrong';
   }
 
-  const FOCUS_BLOCK = 100;
+  const FOCUS_BLOCK = 50;
   const FOCUS_REPLAY = 10;
 
   function createFocusSession() {
@@ -327,6 +327,79 @@
     return generateProblem(settings, rng, previous);
   }
 
+  const NUMERIC_TIER_MAX = {
+    '2': 100,
+    '3': 1000,
+    '4': 10000,
+    '5': 100000,
+    '6': 1000000,
+  };
+
+  function tierMax(code, operation) {
+    if (code === 'B') return operation === 'mul' ? 12 : 20;
+    return NUMERIC_TIER_MAX[code];
+  }
+
+  function makeLevel(id, label, addLeft, addRight, mulLeft, mulRight) {
+    return {
+      id: id,
+      label: label,
+      addLeftMin: 2,
+      addLeftMax: tierMax(addLeft, 'add'),
+      addRightMin: 2,
+      addRightMax: tierMax(addRight, 'add'),
+      mulLeftMin: 2,
+      mulLeftMax: tierMax(mulLeft, 'mul'),
+      mulRightMin: 2,
+      mulRightMax: tierMax(mulRight, 'mul'),
+    };
+  }
+
+  const difficultyLevels = [
+    makeLevel('b2-bb', 'Shikome', 'B', '2', 'B', 'B'),
+    makeLevel('22-b2', 'Magatsuhi', '2', '2', 'B', '2'),
+    makeLevel('23-22', 'Izunome', '2', '3', '2', '2'),
+    makeLevel('33-23', 'Naobi', '3', '3', '2', '3'),
+    makeLevel('34-33', 'Tsukuyomi', '3', '4', '3', '3'),
+    makeLevel('44-34', 'Susanoo', '4', '4', '3', '4'),
+    makeLevel('45-44', 'Izanagi', '4', '5', '4', '4'),
+    makeLevel('55-45', 'Izanami', '5', '5', '4', '5'),
+    makeLevel('56-55', 'Amaterasu', '5', '6', '5', '5'),
+  ];
+
+  const RANGE_KEYS = [
+    'addLeftMin',
+    'addLeftMax',
+    'addRightMin',
+    'addRightMax',
+    'mulLeftMin',
+    'mulLeftMax',
+    'mulRightMin',
+    'mulRightMax',
+  ];
+
+  function matchDifficulty(input) {
+    if (!input) return 'custom';
+    const parsed = {};
+    for (let i = 0; i < RANGE_KEYS.length; i += 1) {
+      const value = parseInteger(input[RANGE_KEYS[i]]);
+      if (value === null) return 'custom';
+      parsed[RANGE_KEYS[i]] = value;
+    }
+    for (let i = 0; i < difficultyLevels.length; i += 1) {
+      const level = difficultyLevels[i];
+      let same = true;
+      for (let k = 0; k < RANGE_KEYS.length; k += 1) {
+        if (parsed[RANGE_KEYS[k]] !== level[RANGE_KEYS[k]]) {
+          same = false;
+          break;
+        }
+      }
+      if (same) return level.id;
+    }
+    return 'custom';
+  }
+
   const api = {
     validateSettings: validateSettings,
     generateProblem: generateProblem,
@@ -334,6 +407,8 @@
     createFocusSession: createFocusSession,
     recordFocusSolve: recordFocusSolve,
     nextFocusProblem: nextFocusProblem,
+    difficultyLevels: difficultyLevels,
+    matchDifficulty: matchDifficulty,
   };
 
   if (typeof module === 'object' && module.exports) {

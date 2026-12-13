@@ -62,12 +62,24 @@ dd {
 }
 
 #welcome input[type="text"] {
-  width: 3.4em;
+  width: 9ch;
   margin: 0 2px;
   padding: 2px 4px;
   text-align: right;
   border: 1px solid #888;
   background: #fff;
+}
+
+.difficulty-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.difficulty-description {
+  flex-basis: 100%;
 }
 
 label {
@@ -122,7 +134,8 @@ select:disabled {
 
 #start,
 #again,
-#show-steps {
+#show-steps,
+.alternative-toggle {
   padding: 6px 14px;
   background: #f3f3f3;
   border: 1px solid #555;
@@ -131,7 +144,8 @@ select:disabled {
 
 #start:hover,
 #again:hover,
-#show-steps:hover {
+#show-steps:hover,
+.alternative-toggle:hover {
   background: #fff;
 }
 
@@ -272,7 +286,8 @@ select:disabled {
   text-align: center;
 }
 
-#steps {
+#steps,
+.alternative-steps {
   margin: 14px auto 0;
   padding: 0;
   list-style: none;
@@ -282,6 +297,13 @@ select:disabled {
   max-width: 28em;
 }
 
-#steps li {
+.alternative-toggle {
+  display: block;
+  width: fit-content;
+  margin: 14px auto 0;
+}
+
+#steps li,
+.alternative-steps li {
   margin: 0 0 6px;
 }

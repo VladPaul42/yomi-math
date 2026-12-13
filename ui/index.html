@@ -14,6 +14,13 @@
         Backspace removes a digit. Ctrl+Backspace clears everything.
       </p>
       <form id="options" autocomplete="off">
+        <p class="difficulty-row">
+          <label for="difficulty">Difficulty</label>
+          <select id="difficulty" name="difficulty" aria-describedby="difficulty-description">
+            <option value="custom" selected>Custom</option>
+          </select>
+          <span id="difficulty-description" class="difficulty-description">The first pair is addition and subtraction. The second pair is multiplication and division.</span>
+        </p>
         <dl>
           <dt>
             <label>
@@ -114,8 +121,9 @@
         </div>
       </div>
       <div class="steps">
-        <button id="show-steps" type="button" hidden aria-controls="steps" aria-expanded="false">Show steps</button>
+        <button id="show-steps" type="button" hidden aria-controls="steps" aria-expanded="false">Show solution</button>
         <ol id="steps" hidden></ol>
+        <div id="alternatives"></div>
       </div>
     </section>
 

@@ -11,7 +11,30 @@
   const form = document.querySelector('#options');
   const formError = document.querySelector('#form-error');
   const durationInput = document.querySelector('#duration');
+  const difficultySelect = document.querySelector('#difficulty');
   const modeInputs = document.querySelectorAll('input[name="mode"]');
+  const rangeKeys = [
+    'addLeftMin',
+    'addLeftMax',
+    'addRightMin',
+    'addRightMax',
+    'mulLeftMin',
+    'mulLeftMax',
+    'mulRightMin',
+    'mulRightMax',
+  ];
+  const rangeInputs = [
+    'add_left_min',
+    'add_left_max',
+    'add_right_min',
+    'add_right_max',
+    'mul_left_min',
+    'mul_left_max',
+    'mul_right_min',
+    'mul_right_max',
+  ].map(function (id) {
+    return document.querySelector('#' + id);
+  });
   const game = document.querySelector('#game');
   const timeLeft = document.querySelector('#time-left');
   const focusStatus = document.querySelector('#focus-status');
@@ -28,6 +51,7 @@
   const startButton = document.querySelector('#start');
   const showStepsButton = document.querySelector('#show-steps');
   const stepsList = document.querySelector('#steps');
+  const alternatives = document.querySelector('#alternatives');
 
   let phase = 'welcome';
   let activeSettings = null;
@@ -76,7 +100,7 @@
   const modeDescriptions = {
     timed: 'Answer as many problems as you can before time runs out.',
     zen: 'Practice with no clock, and stop whenever you want.',
-    focus: 'Every 100 problems, the 10 you took longest are repeated.',
+    focus: 'Every 50 problems, the 10 you took longest are repeated. Those repeats do not count toward the score.',
   };
 
   function syncMode() {
@@ -86,6 +110,50 @@
       modeDescriptions[mode] || modeDescriptions.timed;
   }
 
+  function levelById(id) {
+    for (let i = 0; i < logic.difficultyLevels.length; i += 1) {
+      if (logic.difficultyLevels[i].id === id) return logic.difficultyLevels[i];
+    }
+    return null;
+  }
+
+  function readRanges() {
+    const values = {};
+    rangeInputs.forEach(function (input, index) {
+      values[rangeKeys[index]] = input.value;
+    });
+    return values;
+  }
+
+  function applyLevel(level) {
+    rangeKeys.forEach(function (key, index) {
+      rangeInputs[index].value = String(level[key]);
+    });
+  }
+
+  function onDifficultyChange() {
+    const level = levelById(difficultySelect.value);
+    if (!level) return;
+    applyLevel(level);
+  }
+
+  function onRangeInput() {
+    const level = levelById(logic.matchDifficulty(readRanges()));
+    difficultySelect.value = level ? level.id : 'custom';
+  }
+
+  logic.difficultyLevels.forEach(function (level) {
+    const option = document.createElement('option');
+    option.value = level.id;
+    option.textContent = level.label;
+    difficultySelect.appendChild(option);
+  });
+
+  difficultySelect.addEventListener('change', onDifficultyChange);
+  rangeInputs.forEach(function (input) {
+    input.addEventListener('input', onRangeInput);
+  });
+
   function stopClock() {
     if (timerId !== null) {
       clearInterval(timerId);
@@ -93,11 +161,59 @@
     }
   }
 
+  function fillList(list, lines) {
+    list.replaceChildren();
+    lines.forEach(function (line) {
+      const item = document.createElement('li');
+      item.textContent = line;
+      list.appendChild(item);
+    });
+  }
+
+  function clearAlternatives() {
+    alternatives.replaceChildren();
+  }
+
+  function showAlternatives(lists) {
+    clearAlternatives();
+    lists.forEach(function (lines, index) {
+      const number = index + 1;
+      const showLabel = 'Show alternative method ' + number;
+      const hideLabel = 'Hide alternative method ' + number;
+      const list = document.createElement('ol');
+      list.className = 'alternative-steps';
+      list.id = 'alternative-' + number;
+      list.hidden = true;
+      fillList(list, lines);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'alternative-toggle';
+      button.textContent = showLabel;
+      button.setAttribute('aria-controls', list.id);
+      button.setAttribute('aria-expanded', 'false');
+      button.addEventListener('mousedown', function (event) {
+        event.preventDefault();
+      });
+      button.addEventListener('focus', keepAnswerFocused);
+      button.addEventListener('click', function () {
+        if (phase !== 'play' || !current || !isUntimed(activeSettings)) return;
+        const open = list.hidden;
+        list.hidden = !open;
+        button.textContent = open ? hideLabel : showLabel;
+        button.setAttribute('aria-expanded', open ? 'true' : 'false');
+        keepAnswerFocused();
+      });
+      alternatives.appendChild(button);
+      alternatives.appendChild(list);
+    });
+  }
+
   function clearSteps() {
     stepsList.hidden = true;
     stepsList.replaceChildren();
-    showStepsButton.textContent = 'Show steps';
+    showStepsButton.textContent = 'Show solution';
     showStepsButton.setAttribute('aria-expanded', 'false');
+    clearAlternatives();
   }
 
   function resetProblemClock() {
@@ -251,11 +367,14 @@
     answerInput.classList.toggle('wrong', wrong);
     answerInput.setAttribute('aria-invalid', wrong ? 'true' : 'false');
     if (kind === 'exact') {
+      const replay = Boolean(activeSettings.focus && focusSession && focusSession.replaying);
       if (activeSettings.focus && problemStartedAt !== null) {
         logic.recordFocusSolve(focusSession, current, visibleElapsed());
       }
-      score += 1;
-      scoreOutput.textContent = String(score);
+      if (!replay) {
+        score += 1;
+        scoreOutput.textContent = String(score);
+      }
       nextProblem();
     }
   }
@@ -355,19 +474,16 @@
     if (phase !== 'play' || !current || !isUntimed(activeSettings)) return;
     if (!stepsList.hidden) {
       stepsList.hidden = true;
-      showStepsButton.textContent = 'Show steps';
+      showStepsButton.textContent = 'Show solution';
       showStepsButton.setAttribute('aria-expanded', 'false');
+      clearAlternatives();
     } else {
-      const lines = stepsApi.explain(current);
-      stepsList.replaceChildren();
-      lines.forEach(function (line) {
-        const item = document.createElement('li');
-        item.textContent = line;
-        stepsList.appendChild(item);
-      });
+      const methods = stepsApi.explainMethods(current);
+      fillList(stepsList, methods.primary);
       stepsList.hidden = false;
-      showStepsButton.textContent = 'Hide steps';
+      showStepsButton.textContent = 'Hide solution';
       showStepsButton.setAttribute('aria-expanded', 'true');
+      showAlternatives(methods.alternatives);
     }
     keepAnswerFocused();
   });

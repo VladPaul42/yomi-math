@@ -136,6 +136,10 @@
   function priorityOf(name) {
     var order = [
       'Multiply by 11',
+      'Multiply by 25',
+      'Factor',
+      'Halfway',
+      'Scale',
       'Same first digit',
       'Drop trailing zero',
       'Double, then divide by 10',
@@ -184,7 +188,7 @@
     return a;
   }
 
-  function choose(candidates, op) {
+  function representatives(candidates) {
     var groups = {};
     var order = [];
     for (var i = 0; i < candidates.length; i += 1) {
@@ -196,7 +200,6 @@
       }
       groups[candidate.name].push(candidate);
     }
-    if (order.length === 0) return null;
     var reps = [];
     for (var g = 0; g < order.length; g += 1) {
       var items = groups[order[g]];
@@ -204,6 +207,12 @@
       for (var j = 1; j < items.length; j += 1) best = preferSameName(best, items[j]);
       reps.push(best);
     }
+    return reps;
+  }
+
+  function choose(candidates, op) {
+    var reps = representatives(candidates);
+    if (reps.length === 0) return null;
     var winner = reps[0];
     for (var r = 1; r < reps.length; r += 1) winner = preferAny(winner, reps[r], op);
     var runner = null;
@@ -212,6 +221,20 @@
       runner = runner ? preferAny(runner, reps[k], op) : reps[k];
     }
     return { winner: winner, runner: runner };
+  }
+
+  function rankMethods(candidates, op) {
+    var remaining = representatives(candidates);
+    var ordered = [];
+    while (remaining.length > 0) {
+      var bestIndex = 0;
+      for (var i = 1; i < remaining.length; i += 1) {
+        if (preferAny(remaining[bestIndex], remaining[i], op) !== remaining[bestIndex]) bestIndex = i;
+      }
+      ordered.push(remaining[bestIndex]);
+      remaining.splice(bestIndex, 1);
+    }
+    return ordered;
   }
 
   function finish(choice, answer) {
@@ -536,89 +559,196 @@
     };
   }
 
-  function belowSummary(sums, digits) {
-    var all = [digits[0]];
-    for (var i = 0; i < sums.length; i += 1) all.push(sums[i]);
-    all.push(digits[digits.length - 1]);
-    var label = 'All sums are below 10';
-    if (sums.length === 1) label = 'The sum is below 10';
-    else if (sums.length === 2) label = 'Both sums are below 10';
-    return label + ', so the digits are ' + digitList(all) + '.';
-  }
-
   function eleven(other, onRight) {
     if (isOneDigit(other)) {
       var shown = other === 0 ? '0' : String(other) + String(other);
       return {
         name: 'Multiply by 11',
-        lines: ['Repeat ' + other + ': ' + shown + '.'],
+        lines: [
+          'Start from the end of the multiplied number.',
+          'Repeat ' + other + ': ' + shown + '.',
+        ],
         onRight: onRight,
-        fixedAt: 1,
+        fixedAt: 2,
+        trick: true,
       };
     }
     var digits = String(other).split('').map(function (ch) {
       return Number(ch);
     });
     var lines = [];
-    if (digits.length === 2) lines.push(other + ' is ' + digits[0] + ' and ' + digits[1] + '.');
-    else lines.push(other + ' is ' + listWithAnd(digits) + '.');
-    var sums = [];
-    for (var i = 0; i < digits.length - 1; i += 1) {
-      var sum = digits[i] + digits[i + 1];
-      sums.push(sum);
-      lines.push(eqLine(digits[i], '+', digits[i + 1], sum));
+    var fromRight = [digits[digits.length - 1]];
+    lines.push('Write ' + digits[digits.length - 1] + '.');
+    var carry = 0;
+    for (var i = digits.length - 2; i >= 0; i -= 1) {
+      var right = digits[i + 1];
+      var left = digits[i];
+      var value = right + left + carry;
+      var digit = value % 10;
+      var held = Math.floor(value / 10);
+      var expr = right + ' + ' + left;
+      if (carry > 0) expr += ' + ' + carry;
+      expr += ' = ' + value;
+      if (held === 0) lines.push(expr + ', so write ' + digit + '.');
+      else lines.push(expr + ', so write ' + digit + ' and hold 1.');
+      fromRight.push(digit);
+      carry = held;
     }
-    var clean = true;
-    for (var c = 0; c < sums.length; c += 1) {
-      if (sums[c] >= 10) clean = false;
-    }
-    if (clean) {
-      lines.push(belowSummary(sums, digits));
+    var lead = digits[0] + carry;
+    if (carry === 0) lines.push('Write ' + digits[0] + '.');
+    else lines.push(digits[0] + ' + ' + carry + ' = ' + lead + '.');
+    var allDigits = [];
+    if (lead >= 10) {
+      String(lead).split('').forEach(function (ch) {
+        allDigits.push(Number(ch));
+      });
     } else {
-      var carry = 0;
-      var middle = [];
-      for (var s = sums.length - 1; s >= 0; s -= 1) {
-        var value = sums[s] + carry;
-        var digit = value % 10;
-        var out = Math.floor(value / 10);
-        if (carry === 0 && value <= 9) {
-          lines.push(value + ' is below 10, so that digit stays ' + value + '.');
-        } else if (carry === 0) {
-          lines.push(value + ' is at least 10, so the middle digit is ' + digit + ' and ' + out + ' carries.');
-        } else if (value <= 9) {
-          lines.push(sums[s] + ' + ' + carry + ' = ' + value + ' is below 10, so that digit stays ' + value + '.');
-        } else {
-          lines.push(
-            sums[s] + ' + ' + carry + ' = ' + value + ' is at least 10, so the middle digit is ' + digit + ' and ' + out + ' carries.'
-          );
-        }
-        middle.push(digit);
-        carry = out;
-      }
-      middle.reverse();
-      var lead = digits[0] + carry;
-      var allDigits = [];
-      if (lead >= 10) {
-        String(lead).split('').forEach(function (ch) {
-          allDigits.push(Number(ch));
-        });
-      } else {
-        allDigits.push(lead);
-      }
-      for (var m = 0; m < middle.length; m += 1) allDigits.push(middle[m]);
-      allDigits.push(digits[digits.length - 1]);
-      var written = digitList(allDigits);
-      if (carry > 0) {
-        lines.push(digits[0] + ' + ' + carry + ' = ' + lead + '. The digits are ' + written + '.');
-      } else {
-        lines.push('The digits are ' + written + '.');
-      }
+      allDigits.push(lead);
     }
+    for (var r = fromRight.length - 1; r >= 0; r -= 1) allDigits.push(fromRight[r]);
+    lines.push('The digits are ' + digitList(allDigits) + '.');
+    lines.unshift('Start from the end of the multiplied number.');
     return {
       name: 'Multiply by 11',
       lines: lines,
       onRight: onRight,
       fixedAt: lines.length,
+      trick: true,
+    };
+  }
+
+  function isPowerOfTwo(number) {
+    if (!isWhole(number) || number < 1) return false;
+    var rest = number;
+    while (rest % 2 === 0) rest = rest / 2;
+    return rest === 1;
+  }
+
+  function primeFactors(number) {
+    if (!isWhole(number) || number < 4 || isPowerOfTen(number)) return null;
+    if (number === 9 || number === 11 || number === 25) return null;
+    if ((number % 10 === 8 || number % 10 === 9) && !isPowerOfTwo(number)) return null;
+    var divisors = isPowerOfTwo(number) ? [2] : [7, 5, 3, 2];
+    var factors = [];
+    var rest = number;
+    var index = 0;
+    while (rest > 1 && index < divisors.length) {
+      var divisor = divisors[index];
+      if (rest % divisor === 0) {
+        factors.push(divisor);
+        rest = rest / divisor;
+      } else {
+        index += 1;
+      }
+    }
+    if (rest !== 1 || factors.length < 2) return null;
+    return factors;
+  }
+
+  function multiplyBy25(other, onRight) {
+    var widened = shiftTen(other, 2);
+    var half = widened / 2;
+    var quarter = half / 2;
+    if (!Number.isSafeInteger(widened) || !Number.isSafeInteger(half) || !Number.isSafeInteger(quarter)) {
+      return null;
+    }
+    if (quarter !== other * 25) return null;
+    var lines = [
+      appendLine(other, 2),
+      'Half of ' + widened + ' is ' + half + '.',
+      'Half of ' + half + ' is ' + quarter + '.',
+    ];
+    return {
+      name: 'Multiply by 25',
+      lines: lines,
+      onRight: onRight,
+      fixedAt: lines.length,
+      trick: true,
+    };
+  }
+
+  function factorCandidate(split, other, onRight) {
+    var factors = primeFactors(split);
+    if (!factors) return null;
+    var lines = [breakLine(split, factors)];
+    var value = other;
+    for (var i = 0; i < factors.length; i += 1) {
+      var step = shorterDecompose(value, factors[i]);
+      if (!step || !Number.isSafeInteger(step.value)) return null;
+      for (var s = 0; s < step.lines.length; s += 1) lines.push(step.lines[s]);
+      value = step.value;
+    }
+    if (value !== split * other) return null;
+    return {
+      name: 'Factor',
+      lines: lines,
+      onRight: onRight,
+      fixedAt: lines.length,
+      trick: true,
+    };
+  }
+
+  function halfwayCandidate(left, right) {
+    if (left % 2 !== right % 2) return null;
+    if (!Number.isSafeInteger(left + right)) return null;
+    var distance = Math.abs(left - right) / 2;
+    if (distance < 1 || distance > 9) return null;
+    var middle = (left + right) / 2;
+    if (!Number.isSafeInteger(middle)) return null;
+    var midSquare = shorterDecompose(middle, middle);
+    var gapSquare = shorterDecompose(distance, distance);
+    if (!midSquare || !gapSquare) return null;
+    if (!Number.isSafeInteger(midSquare.value) || !Number.isSafeInteger(gapSquare.value)) return null;
+    var difference = midSquare.value - gapSquare.value;
+    if (!Number.isSafeInteger(difference) || difference !== left * right) return null;
+    var removed = bestSubtraction(midSquare.value, gapSquare.value);
+    if (!removed) return null;
+    var lines = [left + ' and ' + right + ' are both ' + distance + ' from ' + middle + '.'];
+    lines = lines.concat(midSquare.lines, gapSquare.lines, removed.lines);
+    return {
+      name: 'Halfway',
+      lines: lines,
+      onRight: true,
+      fixedAt: lines.length,
+      trick: true,
+    };
+  }
+
+  function scaleCandidate(divided, multiplied, k, onRight) {
+    if (isPowerOfTen(divided) || isPowerOfTen(multiplied)) return null;
+    if (divided % k !== 0) return null;
+    var grown = multiplied * k;
+    var shrunk = divided / k;
+    if (!Number.isSafeInteger(grown) || grown % 10 !== 0 || !Number.isSafeInteger(shrunk)) return null;
+    var product = shorterDecompose(shrunk, grown);
+    if (!product || !Number.isSafeInteger(product.value) || product.value !== shrunk * grown) return null;
+    var lines = [
+      'Divide ' +
+        divided +
+        ' by ' +
+        k +
+        ' and multiply ' +
+        multiplied +
+        ' by ' +
+        k +
+        ': ' +
+        shrunk +
+        ' ' +
+        TIMES +
+        ' ' +
+        grown +
+        '.',
+    ];
+    lines = lines.concat(product.lines);
+    return {
+      name: 'Scale',
+      title: k === 2
+        ? 'Divide one factor by 2 and double the other.'
+        : 'Divide one factor by 3 and triple the other.',
+      lines: lines,
+      onRight: onRight,
+      fixedAt: lines.length,
+      trick: true,
     };
   }
 
@@ -670,6 +800,26 @@
     }
     if (left === 11 && !isPowerOfTen(right)) list.push(eleven(right, true));
     if (right === 11 && left !== 11 && !isPowerOfTen(left)) list.push(eleven(left, false));
+    if (left === 25 && !isPowerOfTen(right)) list.push(multiplyBy25(right, true));
+    if (right === 25 && left !== 25 && !isPowerOfTen(left)) list.push(multiplyBy25(left, false));
+    var factorLeft = factorCandidate(left, right, false);
+    if (factorLeft) list.push(factorLeft);
+    if (right !== left) {
+      var factorRight = factorCandidate(right, left, true);
+      if (factorRight) list.push(factorRight);
+    }
+    var halfway = halfwayCandidate(left, right);
+    if (halfway) list.push(halfway);
+    var scaleLeft2 = scaleCandidate(left, right, 2, false);
+    if (scaleLeft2) list.push(scaleLeft2);
+    var scaleLeft3 = scaleCandidate(left, right, 3, false);
+    if (scaleLeft3) list.push(scaleLeft3);
+    if (right !== left) {
+      var scaleRight2 = scaleCandidate(right, left, 2, true);
+      if (scaleRight2) list.push(scaleRight2);
+      var scaleRight3 = scaleCandidate(right, left, 3, true);
+      if (scaleRight3) list.push(scaleRight3);
+    }
     var same = sameFirst(left, right);
     if (same) list.push(same);
     return list;
@@ -725,13 +875,14 @@
     return { lines: lines, digits: out };
   }
 
-  function halveTimes(number, times) {
+  function halveTimes(number, times, finishes) {
     var lines = [];
     var value = number;
     for (var t = 0; t < times; t += 1) {
+      if (t > 0) lines.push('Halve ' + value + '.');
       var pass = halveOnce(value);
       for (var i = 0; i < pass.lines.length; i += 1) lines.push(pass.lines[i]);
-      var summary = digitsSummary(pass.digits, t === times - 1);
+      var summary = digitsSummary(pass.digits, finishes && t === times - 1);
       if (summary) lines.push(summary);
       value = value / 2;
     }
@@ -746,11 +897,12 @@
       times += 1;
     }
     if (times < 1) return null;
-    var halved = halveTimes(dividend, times);
+    var halved = halveTimes(dividend, times, reduced === 1);
     var lines = halved.lines.slice();
     if (reduced !== 1) {
       var innerChoice = choose(divisionCandidates(halved.value, reduced), 'div');
       if (!innerChoice) return null;
+      lines.push('Divide ' + halved.value + ' by ' + reduced + '.');
       lines = lines.concat(innerChoice.winner.lines);
     }
     return {
@@ -927,37 +1079,98 @@
     return list;
   }
 
-  function explain(problem) {
-    if (!problem || typeof problem !== 'object') return [REFUSAL];
+  function splitTricks(candidates) {
+    var regular = [];
+    var tricks = [];
+    for (var i = 0; i < candidates.length; i += 1) {
+      var candidate = candidates[i];
+      if (candidate && candidate.trick) tricks.push(candidate);
+      else regular.push(candidate);
+    }
+    return { regular: regular, tricks: tricks };
+  }
+
+  function refusedMethods() {
+    return { primary: [REFUSAL], alternatives: [] };
+  }
+
+  function present(candidate, answer) {
+    var lines = candidate.lines.slice();
+    lines.unshift(trickTitle(candidate));
+    lines.push('Answer: ' + answer + '.');
+    return lines;
+  }
+
+  function methodsFrom(candidates, op, answer) {
+    var parts = splitTricks(candidates);
+    var regular = rankMethods(parts.regular, op);
+    if (regular.length === 0) return refusedMethods();
+    var alternatives = rankMethods(regular.slice(1).concat(parts.tricks), op);
+    var lists = [];
+    for (var i = 0; i < alternatives.length; i += 1) lists.push(present(alternatives[i], answer));
+    return { primary: present(regular[0], answer), alternatives: lists };
+  }
+
+  function explainMethods(problem) {
+    if (!problem || typeof problem !== 'object') return refusedMethods();
     var op = problem.op;
     var left = problem.left;
     var right = problem.right;
-    if (op !== 'add' && op !== 'sub' && op !== 'mul' && op !== 'div') return [REFUSAL];
-    if (!isWhole(left) || !isWhole(right)) return [REFUSAL];
+    if (op !== 'add' && op !== 'sub' && op !== 'mul' && op !== 'div') return refusedMethods();
+    if (!isWhole(left) || !isWhole(right)) return refusedMethods();
     if (op === 'add') {
       var sum = left + right;
-      if (!Number.isSafeInteger(sum)) return [REFUSAL];
-      return finish(choose(additionCandidates(left, right), 'add'), sum);
+      if (!Number.isSafeInteger(sum)) return refusedMethods();
+      return methodsFrom(additionCandidates(left, right), 'add', sum);
     }
     if (op === 'sub') {
       var top = left + right;
-      if (!Number.isSafeInteger(top) || left > top) return [REFUSAL];
-      return finish(choose(subtractionCandidates(top, left), 'sub'), top - left);
+      if (!Number.isSafeInteger(top) || left > top) return refusedMethods();
+      return methodsFrom(subtractionCandidates(top, left), 'sub', top - left);
     }
     if (op === 'mul') {
       var product = left * right;
-      if (!Number.isSafeInteger(product) || (left !== 0 && product / left !== right)) return [REFUSAL];
-      return finish(choose(multiplicationCandidates(left, right), 'mul'), product);
+      if (!Number.isSafeInteger(product) || (left !== 0 && product / left !== right)) return refusedMethods();
+      return methodsFrom(multiplicationCandidates(left, right), 'mul', product);
     }
-    if (left === 0) return [REFUSAL];
+    if (left === 0) return refusedMethods();
     var dividend = left * right;
     if (!Number.isSafeInteger(dividend) || dividend / left !== right || dividend % left !== 0) {
-      return [REFUSAL];
+      return refusedMethods();
     }
-    return finish(choose(divisionCandidates(dividend, left), 'div'), right);
+    return methodsFrom(divisionCandidates(dividend, left), 'div', right);
   }
 
-  var api = { explain: explain };
+  function explain(problem) {
+    return explainMethods(problem).primary;
+  }
+
+  function explainTrick(problem) {
+    if (!problem || typeof problem !== 'object' || problem.op !== 'mul') return null;
+    var left = problem.left;
+    var right = problem.right;
+    if (!isWhole(left) || !isWhole(right)) return null;
+    var product = left * right;
+    if (!Number.isSafeInteger(product) || (left !== 0 && product / left !== right)) return null;
+    var parts = splitTricks(multiplicationCandidates(left, right));
+    if (parts.tricks.length === 0) return null;
+    var choice = choose(parts.tricks, 'mul');
+    if (!choice) return null;
+    var lines = finish({ winner: choice.winner, runner: null }, product);
+    lines.unshift(trickTitle(choice.winner));
+    return lines;
+  }
+
+  function trickTitle(candidate) {
+    if (candidate.title) return candidate.title;
+    if (candidate.name === 'Multiply by 11') return 'Multiplication by 11.';
+    if (candidate.name === 'Multiply by 25') return 'Multiplication by 25.';
+    if (candidate.name === 'Factor') return 'Split into one-digit factors.';
+    if (candidate.name === 'Halfway') return 'Same distance from the middle.';
+    return candidate.name + '.';
+  }
+
+  var api = { explain: explain, explainTrick: explainTrick, explainMethods: explainMethods };
 
   if (typeof module === 'object' && module.exports) module.exports = api;
   global.YomimathSteps = api;
