@@ -42,4 +42,4 @@ node ui/steps.test.js
 
 ## Credits
 
-This app is based on Zetamac.
+This app is inspired by Zetamac.
